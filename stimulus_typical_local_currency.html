@@ -63,24 +63,44 @@ canvas{display:block;width:100%;height:100%;}
 
 @media(max-width:760px){body{padding:24px 16px 32px;}.chart-wrap{grid-template-columns:1fr;}.corr-strip{flex-wrap:wrap;}.ci{flex:1 1 30%;}.tbl-wrap{overflow-x:auto;}}
 .fn{font-size:11px;color:var(--mut);margin-top:20px;border-top:1px solid var(--brd);padding-top:14px;line-height:1.75;max-width:880px;}
+.fn strong{color:var(--txt);}
+.ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--s1);border:1px solid var(--brd);border-radius:6px;padding:12px 16px;margin-bottom:20px;}
+.ctl label{font-size:12px;color:var(--mut);}
+.ctl input[type=range]{flex:1 1 220px;max-width:360px;accent-color:#e8b84b;}
+.ctl .val{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--monetary);min-width:56px;}
+.ctl .hint{font-size:11px;color:var(--mut);}
+.kpis{display:flex;gap:0;border:1px solid var(--brd);border-radius:6px;overflow:hidden;margin-bottom:24px;flex-wrap:wrap;}
+.kpi{flex:1 1 22%;padding:12px 14px;background:var(--s1);border-right:1px solid var(--brd);}
+.kpi:last-child{border-right:none;}
+.kpi-l{font-size:9.5px;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:4px;}
+.kpi-v{font-size:21px;font-weight:700;font-family:'Playfair Display',serif;}
+.kpi-n{font-size:10.5px;color:var(--mut);margin-top:2px;line-height:1.35;}
+tr.sub td{background:rgba(224,92,75,0.08);}
+@media(max-width:760px){body{padding:24px 16px 32px;}.chart-wrap{grid-template-columns:1fr;}.tbl-wrap{overflow-x:auto;}.kpi{flex:1 1 45%;}}
 </style>
 </head>
 <body>
 
-<h1>Pandemic Stimulus — <em>Typical household gain, in local currency</em></h1>
+<h1>Pandemic Stimulus — <em>Who gained, by wealth tier, in local currency</em></h1>
 
 <p class="intro">
-  All figures in <strong>local currency</strong>. Each row shows what the <strong>typical (median) household within that wealth tier</strong>
-  gained, corrected for the skew within each tier. The "years of median income" column shows the gain as a multiple of the national median
-  annual income. The bar charts use <strong>actual amounts</strong>, with no log scale. The ordering of gains across tiers follows from the lending
-  formula; the dollar magnitudes depend on two estimates explained below.
+  Household net worth rose in all five countries between the end of 2019 and the end of 2021. This page shows the part of that rise
+  attributed to the rate cuts of March 2020, set against each government's pandemic spending. For <strong>Canada</strong> and the
+  <strong>United States</strong>, national distributional accounts record the gain by wealth group, so the page reports the
+  <strong>typical (median) household in each tier</strong>. For the United Kingdom, Australia and New Zealand only the totals are measured.
+  All figures are in <strong>local currency</strong>.
 </p>
 
-<div class="ctabs" id="calib"></div>
-
-<div class="corr-strip" id="corrStrip"></div>
+<div class="ctl">
+  <label for="attr">Share of the net-worth gain attributed to the rate cuts</label>
+  <input type="range" id="attr" min="50" max="70" step="5" value="60">
+  <span class="val" id="attrVal">60%</span>
+  <span class="hint">Author's estimate: 60%, with 50% and 70% as bounds. The ratio between tiers does not change with it.</span>
+</div>
 
 <div class="ctabs" id="ctabs"></div>
+
+<div class="kpis" id="kpis"></div>
 
 <div class="tbl-wrap">
   <table>
@@ -89,18 +109,17 @@ canvas{display:block;width:100%;height:100%;}
   </table>
 </div>
 
-<div class="chart-wrap">
+<div class="chart-wrap" id="charts">
   <div class="chart-box">
     <div class="chart-title" id="ct1"></div>
-    <div class="chart-note">Actual amounts — fiscal vs monetary per tier. The bottom 80% bar is honest: a small absolute gain.</div>
+    <div class="chart-note">Actual amounts, no log scale. The bar for the bottom 80% is drawn to scale.</div>
     <div class="chart-canvas"><canvas id="c1"></canvas></div>
-    <div class="leg"><div class="li"><span class="lsq" style="background:var(--fiscal)"></span>Fiscal</div><div class="li"><span class="lsq" style="background:var(--monetary)"></span>Monetary</div></div>
   </div>
   <div class="chart-box">
     <div class="chart-title" id="ct2"></div>
-    <div class="chart-note">Combined gain divided by national median annual income: how many years of income each tier received.</div>
+    <div class="chart-note">Each tier's share of households beside its share of the gain.</div>
     <div class="chart-canvas"><canvas id="c2"></canvas></div>
-    <div class="leg"><div class="li"><span class="lsq" style="background:#9b6fcc"></span>Years of median income, by tier colour</div></div>
+    <div class="leg"><div class="li"><span class="lsq" style="background:#6b7280"></span>Share of households</div><div class="li"><span class="lsq" style="background:var(--monetary)"></span>Share of the gain</div></div>
   </div>
 </div>
 
@@ -108,314 +127,173 @@ canvas{display:block;width:100%;height:100%;}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
-// Six disjoint wealth tiers (shares of households), richest first in the model, displayed bottom-up.
+// Measured figures. Monetary amounts are stated at 60% attribution and scaled by the slider.
+// Tier arrays: bottom 80%, next 16%, next 3.2%, next 0.64%, top 0.16%; "apex" is the top 0.01%, a part of the top 0.16%.
 const TIERS = [
-  { label:'Bottom 80%',  pctile:'0–80th',          color:'#4bbf8e', pop:0.80,   lo:0.0,    hi:0.80   },
-  { label:'Next 16%',    pctile:'80th–96th',       color:'#5b9bd5', pop:0.16,   lo:0.80,   hi:0.96   },
-  { label:'Next 3.2%',   pctile:'96th–99.2th',     color:'#b07fd4', pop:0.032,  lo:0.96,   hi:0.992  },
-  { label:'Next 0.64%',  pctile:'99.2th–99.84th',  color:'#e8b84b', pop:0.0064, lo:0.992,  hi:0.9984 },
-  { label:'Next 0.15%',  pctile:'99.84th–99.99th', color:'#f08a4b', pop:0.0015, lo:0.9984, hi:0.9999 },
-  { label:'Top 0.01%',   pctile:'99.99th–100th',   color:'#e05c4b', pop:0.0001, lo:0.9999, hi:1.0    },
+  { label:'Bottom 80%', pctile:'0–80th percentile',         color:'#4bbf8e', pop:80 },
+  { label:'Next 16%',   pctile:'80th–96th percentile',      color:'#5b9bd5', pop:16 },
+  { label:'Next 3.2%',  pctile:'96th–99.2th percentile',    color:'#b07fd4', pop:3.2 },
+  { label:'Next 0.64%', pctile:'99.2th–99.84th percentile', color:'#e8b84b', pop:0.64 },
+  { label:'Top 0.16%',  pctile:'99.84th–100th percentile',  color:'#f08a4b', pop:0.16 },
 ];
+const APEX = { label:'of which top 0.01%', pctile:'99.99th–100th percentile', color:'#e05c4b' };
 
-// Calibrations of the Pareto shape. 80/20: alpha = log5/log4 (top 1% hold ~53%).
-// PBO: alpha fitted so the top 1% hold 25.6% of wealth (Parliamentary Budget Officer 2020, Canada).
-const CALIBS = [
-  { id:'8020', name:'80/20 calibration', alpha: Math.log(5)/Math.log(4) },
-  { id:'pbo',  name:'PBO calibration (top 1% = 25.6%)', alpha: 1/(1 - Math.log(0.256)/Math.log(0.01)) },
-];
-
-// Author's assumed fiscal tier shares (bottom 80 → top 0.16%); the top 0.16% share is split
-// between its two sub-tiers in proportion to their wealth (80/20 shares).
-const FISCAL_BASE = [0.55, 0.22, 0.12, 0.07];
-const TOP_FISCAL = 0.04;
-
-// Totals in local currency: fiscal = federal/national pandemic response;
-// monetary = author's estimate of household wealth gains attributable to the easing (60–70% attribution, net of 2022–23 reversal).
 const COUNTRIES = [
-  { id:'CA', name:'Canada',         flag:'🇨🇦', currency:'CAD', sym:'C$',  color:'#e05c4b', fiscal:346e9,  monetary:2500e9,  H:14.5e6, medianIncomeLocal:52000 },
-  { id:'US', name:'United States',  flag:'🇺🇸', currency:'USD', sym:'$',   color:'#5b9bd5', fiscal:5.3e12,  monetary:22.0e12, H:132e6,  medianIncomeLocal:67000 },
-  { id:'UK', name:'United Kingdom', flag:'🇬🇧', currency:'GBP', sym:'£',   color:'#c07acc', fiscal:400e9,  monetary:1100e9,  H:28e6,   medianIncomeLocal:32000 },
-  { id:'AU', name:'Australia',      flag:'🇦🇺', currency:'AUD', sym:'A$',  color:'#4bbf8e', fiscal:280e9,  monetary:2000e9,  H:10.5e6, medianIncomeLocal:63000 },
-  { id:'NZ', name:'New Zealand',    flag:'🇳🇿', currency:'NZD', sym:'NZ$', color:'#e8b84b', fiscal:90e9,   monetary:280e9,   H:1.8e6,  medianIncomeLocal:56000 },
+  { id:'US', name:'United States', flag:'🇺🇸', currency:'USD', sym:'$', color:'#5b9bd5',
+    nw:34162e9, fiscal:5116e9, medianIncome:67000,
+    hh:[104.5e6, 20.9e6, 4.18e6, 836e3, 209e3], total:[6085e9, 5761e9, 2678e9, 2082e9, 3891e9],
+    mean:[58e3, 276e3, 641e3, 2.49e6, 18.6e6], typ:[53e3, 234e3, 545e3, 2.12e6, 8.7e6],
+    apex:{ hh:13061, total:1914e9, mean:147e6, typ:69e6 },
+    ratio:'1,300', ratioMean:'2,500',
+    why:'Corporate shares made up 40% of the gain, and the top tenth of households hold most of the shares.',
+    src:'Federal Reserve, Distributional Financial Accounts, 2019:Q4 to 2021:Q4. Fiscal: Congressional Budget Office cost estimates for the pandemic laws of 2020 and 2021.' },
+  { id:'CA', name:'Canada', flag:'🇨🇦', currency:'CAD', sym:'C$', color:'#e05c4b',
+    nw:4273e9, fiscal:346e9, medianIncome:52000,
+    hh:[12.88e6, 2.58e6, 515e3, 103e3, 25.8e3], total:[1218e9, 699e9, 302e9, 145e9, 200e9],
+    mean:[95e3, 271e3, 587e3, 1.40e6, 7.76e6], typ:[79e3, 231e3, 499e3, 1.19e6, 3.97e6],
+    apex:{ hh:1610, total:71e9, mean:44.0e6, typ:22.6e6 },
+    ratio:'300', ratioMean:'470',
+    why:'Housing made up two-thirds of the gain, and two-thirds of households own a home.',
+    src:'Statistics Canada, Distributions of Household Economic Accounts; Parliamentary Budget Officer, High-net-worth Family Database (2025) for the tiers within the top fifth. Fiscal: federal pandemic response of C$346 billion.' },
+  { id:'UK', name:'United Kingdom', flag:'🇬🇧', currency:'GBP', sym:'£', color:'#c07acc',
+    nw:1177e9, fiscal:344e9,
+    why:'Pensions and insurance are about 40% of household assets and changed little in value.',
+    src:'Office for National Statistics, national balance sheet reference tables (2025), Table 11. Fiscal: Office for Budget Responsibility, Economic and Fiscal Outlook, March 2021, Box 3.1.' },
+  { id:'AU', name:'Australia', flag:'🇦🇺', currency:'AUD', sym:'A$', color:'#4bbf8e',
+    nw:3429e9, fiscal:291e9,
+    why:'Housing made up 76% of the gain.',
+    src:'Australian Bureau of Statistics, cat. 5232.0, December 2021, Table 35. Fiscal: Budget 2021–22, COVID-19 response.' },
+  { id:'NZ', name:'New Zealand', flag:'🇳🇿', currency:'NZD', sym:'NZ$', color:'#e8b84b',
+    nw:617e9, fiscal:70.4e9,
+    why:'Housing made up 65% of the gain.',
+    src:'Stats NZ, national accounts (experimental household balance sheet), December 2021. Fiscal: New Zealand Treasury, COVID-19 Response and Recovery Fund allocations.' },
 ];
 
-// Model state for the active calibration
-let calib = CALIBS[0];
-let SH = [], CF = [], FS = [];
-
-function setupModel(a) {
-  const W = u => Math.pow(u, 1 - 1/a);         // wealth share held by the top fraction u
-  SH = TIERS.map(t => W(1 - t.lo) - (t.hi < 1 ? W(1 - t.hi) : 0));
-  // Within-tier median ÷ mean, wealth level ∝ u^(-1/a); numerical integration as in the paper's Appendix.
-  CF = TIERS.map(t => {
-    const u1 = Math.max(1 - t.hi, 1e-14), u2 = 1 - t.lo, m = 20000;
-    const lo = Math.log(u1), hi = Math.log(u2), dt = (hi - lo) / m;
-    let sum = 0;
-    for (let k = 0; k < m; k++) { const u = Math.exp(lo + (k + .5) * dt); sum += Math.pow(0.5/u, 1/a) * u * dt; }
-    const mean = sum / (u2 - u1);
-    const pm = t.hi < 1 ? (t.lo + t.hi) / 2 : (1 + t.lo) / 2;
-    return Math.pow(0.5 / (1 - pm), 1/a) / mean;
-  });
-  const a8020 = CALIBS[0].alpha, W8 = u => Math.pow(u, 1 - 1/a8020);
-  const topSplit = W8(0.0001) / W8(0.0016);
-  FS = [...FISCAL_BASE, TOP_FISCAL * (1 - topSplit), TOP_FISCAL * topSplit];
-}
-
-function hh(c, ti)  { return c.H * TIERS[ti].pop; }
-function meanLocal(c, ti, type) {
-  return type === 'fiscal' ? c.fiscal * FS[ti] / hh(c, ti) : c.monetary * SH[ti] / hh(c, ti);
-}
-function typLocal(c, ti, type) { return meanLocal(c, ti, type) * CF[ti]; }
+let attr = 60, active = COUNTRIES[0];
+const k = () => attr / 60;
+const monetary = c => c.nw * attr / 100;
 
 function fmtL(v, sym) {
-  const a = Math.abs(v);
-  let s;
-  if (a >= 1e12)     s = sym + (a/1e12).toFixed(2)+'T';
-  else if (a >= 1e9) s = sym + (a >= 1e11 ? Math.round(a/1e9).toLocaleString() : (a/1e9).toFixed(1))+'B';
-  else if (a >= 1e6) s = sym + (a/1e6).toFixed(2)+'M';
-  else if (a >= 1e5) s = sym + Math.round(a/1e3).toLocaleString()+'K';
-  else if (a >= 1e3) s = sym + Math.round(a).toLocaleString();
-  else               s = sym + a.toFixed(0);
-  return v<0?'−'+s:s;
+  const a = Math.abs(v); let s;
+  if (a >= 1e12)      s = sym + (a/1e12).toFixed(a >= 1e13 ? 1 : 2) + 'T';
+  else if (a >= 1e9)  s = sym + (a >= 1e11 ? Math.round(a/1e9).toLocaleString() : (a/1e9).toFixed(1)) + 'B';
+  else if (a >= 1e6)  s = sym + (a >= 1e7 ? (a/1e6).toFixed(1) : (a/1e6).toFixed(2)) + 'M';
+  else                s = sym + (Math.round(a/1e3)*1e3).toLocaleString();
+  return v < 0 ? '−' + s : s;
 }
+function years(v, med) { const m = v/med; return m >= 100 ? Math.round(m).toLocaleString() : m >= 10 ? m.toFixed(0) : m.toFixed(1); }
 
-function yearsIncome(v, med) {
-  const m = v / med;
-  if (m >= 100) return Math.round(m).toLocaleString();
-  if (m >= 10)  return m.toFixed(1);
-  return m.toFixed(2);
+function buildKpis(c) {
+  const mult = (monetary(c)/c.fiscal).toFixed(1);
+  let h = `
+    <div class="kpi"><div class="kpi-l">Rise in household net worth</div><div class="kpi-v">${fmtL(c.nw, c.sym)}</div><div class="kpi-n">end of 2019 to end of 2021, measured</div></div>
+    <div class="kpi"><div class="kpi-l">Attributed to the rate cuts</div><div class="kpi-v" style="color:var(--monetary)">${fmtL(monetary(c), c.sym)}</div><div class="kpi-n">at ${attr}%, author's estimate</div></div>
+    <div class="kpi"><div class="kpi-l">Government pandemic spending</div><div class="kpi-v" style="color:var(--fiscal)">${fmtL(c.fiscal, c.sym)}</div><div class="kpi-n">measured</div></div>
+    <div class="kpi"><div class="kpi-l">Monetary ÷ fiscal</div><div class="kpi-v">${mult}×</div><div class="kpi-n">${c.typ ? 'typical top 0.01% ÷ typical bottom 80%: about ' + c.ratio + ' : 1' : 'no measured split by tier'}</div></div>`;
+  document.getElementById('kpis').innerHTML = h;
 }
-
-let active = COUNTRIES[0];
-setupModel(calib.alpha);
-let c1inst = null, c2inst = null;
 
 function buildTable(c) {
-  document.getElementById('tHead').innerHTML = `
-    <tr>
-      <th style="text-align:left;min-width:160px">Wealth tier</th>
-      <th>Households<br>in tier</th>
-      <th class="f">Fiscal<br>typical HH</th>
-      <th class="m">Monetary<br>typical HH</th>
-      <th class="tot">Combined<br>typical HH</th>
-      <th>Years of<br>median income</th>
-      <th class="dim">Fiscal<br>mean (uncorrected)</th>
-      <th class="dim">Monetary<br>mean (uncorrected)</th>
-    </tr>`;
-
-  let rows = '';
-  TIERS.forEach((tier, ti) => {
-    const fT = typLocal(c, ti, 'fiscal');
-    const mT = typLocal(c, ti, 'monetary');
-    const tot = fT + mT;
-    const fM = meanLocal(c, ti, 'fiscal');
-    const mM = meanLocal(c, ti, 'monetary');
-    const incStr = yearsIncome(tot, c.medianIncomeLocal);
-    const bg = ti===TIERS.length-1 ? 'background:rgba(224,92,75,0.08);' : '';
-
-    rows += `<tr style="${bg}">
-      <td>
-        <span class="tier-label" style="color:${tier.color}">${tier.label}</span>
-        <span class="tier-sub">${tier.pctile} percentile</span>
-      </td>
-      <td class="dim">${Math.round(hh(c,ti)).toLocaleString()}</td>
-      <td class="f">${fmtL(fT, c.sym)}</td>
-      <td class="m">${fmtL(mT, c.sym)}</td>
-      <td class="tot">${fmtL(tot, c.sym)}</td>
-      <td style="color:${tier.color};font-size:11.5px;">${incStr}</td>
-      <td class="dim">${fmtL(fM, c.sym)}</td>
-      <td class="dim">${fmtL(mM, c.sym)}</td>
-    </tr>`;
-  });
-
-  rows += `<tr class="total-row">
-    <td><strong>All households — totals</strong><br><span class="tier-sub">Aggregate ${c.currency}</span></td>
-    <td class="dim">${Math.round(c.H).toLocaleString()}</td>
-    <td class="f">${fmtL(c.fiscal, c.sym)}</td>
-    <td class="m">${fmtL(c.monetary, c.sym)}</td>
-    <td class="tot">${fmtL(c.fiscal + c.monetary, c.sym)}</td>
-    <td class="dim">monetary ÷ fiscal ${(c.monetary/c.fiscal).toFixed(1)}×</td>
-    <td class="dim">—</td>
-    <td class="dim">—</td>
-  </tr>`;
-
-  document.getElementById('tBody').innerHTML = rows;
+  const head = document.getElementById('tHead'), body = document.getElementById('tBody');
+  if (!c.typ) {
+    head.innerHTML = `<tr><th style="text-align:left">${c.flag} ${c.name}</th><th>Amount</th></tr>`;
+    body.innerHTML = `
+      <tr><td>Rise in household net worth, end of 2019 to end of 2021</td><td>${fmtL(c.nw, c.sym)}</td></tr>
+      <tr><td>Attributed to the rate cuts at ${attr}%</td><td class="m">${fmtL(monetary(c), c.sym)}</td></tr>
+      <tr><td>Government pandemic spending</td><td class="f">${fmtL(c.fiscal, c.sym)}</td></tr>
+      <tr class="total-row"><td>Monetary ÷ fiscal</td><td>${(monetary(c)/c.fiscal).toFixed(1)}×</td></tr>`;
+    return;
+  }
+  head.innerHTML = `<tr>
+    <th style="text-align:left;min-width:170px">Wealth tier</th><th>Households</th>
+    <th class="m">Typical household<br>gain</th><th>Years of<br>median income</th>
+    <th class="dim">Mean household<br>gain</th><th>Tier total</th><th>Share of<br>the gain</th></tr>`;
+  const tot = c.total.reduce((a,b)=>a+b,0);
+  const row = (t, hh, typ, mean, total, cls) => `<tr class="${cls||''}">
+    <td><span class="tier-label" style="color:${t.color}">${t.label}</span><span class="tier-sub">${t.pctile}</span></td>
+    <td class="dim">${Math.round(hh).toLocaleString()}</td>
+    <td class="m">${fmtL(typ*k(), c.sym)}</td>
+    <td style="color:${t.color}">${years(typ*k(), c.medianIncome)}</td>
+    <td class="dim">${fmtL(mean*k(), c.sym)}</td>
+    <td>${fmtL(total*k(), c.sym)}</td>
+    <td>${(100*total/tot).toFixed(total/tot < 0.1 ? 1 : 0)}%</td></tr>`;
+  let rows = TIERS.map((t,i) => row(t, c.hh[i], c.typ[i], c.mean[i], c.total[i])).join('');
+  rows += row(APEX, c.apex.hh, c.apex.typ, c.apex.mean, c.apex.total, 'sub');
+  rows += `<tr class="total-row"><td><strong>All households</strong></td>
+    <td class="dim">${Math.round(c.hh.reduce((a,b)=>a+b,0)).toLocaleString()}</td>
+    <td class="dim">—</td><td class="dim">—</td><td class="dim">—</td>
+    <td class="m">${fmtL(monetary(c), c.sym)}</td><td>100%</td></tr>`;
+  body.innerHTML = rows;
 }
 
+let c1 = null, c2 = null;
+function canvas(id) {
+  const cv = document.getElementById(id), dpr = window.devicePixelRatio || 1, pw = cv.parentElement.clientWidth;
+  cv.width = pw*dpr; cv.height = 280*dpr; cv.style.width = pw+'px'; cv.style.height = '280px';
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); return ctx;
+}
 function buildCharts(c) {
-  const labels = TIERS.map(t => t.label);
-  const fVals  = TIERS.map((_,ti) => Math.round(typLocal(c, ti, 'fiscal')));
-  const mVals  = TIERS.map((_,ti) => Math.round(typLocal(c, ti, 'monetary')));
-  const totVals= TIERS.map((_,ti) => Math.round(typLocal(c, ti, 'fiscal') + typLocal(c, ti, 'monetary')));
-  const incVals= TIERS.map((_,ti) => (typLocal(c,ti,'fiscal')+typLocal(c,ti,'monetary')) / c.medianIncomeLocal);
-  const colors = TIERS.map(t => t.color);
-
+  const box = document.getElementById('charts');
+  if (c1) { c1.destroy(); c1 = null; } if (c2) { c2.destroy(); c2 = null; }
+  if (!c.typ) { box.style.display = 'none'; return; }
+  box.style.display = '';
   const gc = 'rgba(255,255,255,0.04)', tc = '#6b7280';
   const ttp = { backgroundColor:'rgba(12,15,22,.97)', borderColor:'rgba(255,255,255,.09)', borderWidth:1, titleColor:'#dfe3ec', bodyColor:'#9aa1b5', padding:10 };
-
-  function makeCanvas(id) {
-    const cv = document.getElementById(id);
-    const dpr = window.devicePixelRatio || 1;
-    const pw = cv.parentElement.clientWidth;
-    cv.width = pw*dpr; cv.height = 280*dpr;
-    cv.style.width = pw+'px'; cv.style.height = '280px';
-    const ctx = cv.getContext('2d');
-    ctx.scale(dpr, dpr);
-    return ctx;
-  }
-
-  if (c1inst) { c1inst.destroy(); c1inst = null; }
-  if (c2inst) { c2inst.destroy(); c2inst = null; }
-
-  document.getElementById('ct1').textContent =
-    `${c.flag} ${c.name} — typical household gain by tier (${c.currency})`;
-
-  c1inst = new Chart(makeCanvas('c1'), {
-    type:'bar',
-    data:{
-      labels,
-      datasets:[
-        { label:'Fiscal', data:fVals,
-          backgroundColor:'#5b9bd5'+'88', borderColor:'#5b9bd5', borderWidth:1.5, borderRadius:3 },
-        { label:'Monetary', data:mVals,
-          backgroundColor:'#e8b84b'+'aa', borderColor:'#e8b84b', borderWidth:1.5, borderRadius:3 },
-      ]
-    },
-    options:{
-      responsive:false, maintainAspectRatio:false,
-      interaction:{mode:'index',intersect:false},
-      plugins:{
-        legend:{display:false},
-        tooltip:{...ttp, callbacks:{
-          title: items => `${c.flag} ${c.name} — ${labels[items[0].dataIndex]}`,
-          label: item => `  ${item.dataset.label}: ${fmtL(item.parsed.y, c.sym)}`,
-        }},
-        datalabels: false,
-      },
-      scales:{
-        x:{ ticks:{color:tc,font:{size:10.5}}, grid:{display:false} },
-        y:{ ticks:{color:tc,font:{size:9.5},callback:v=>fmtL(v,c.sym)}, grid:{color:gc},
-            title:{display:true,text:`${c.currency} per typical household`,color:tc,font:{size:9.5}} }
-      }
-    }
-  });
-
-  document.getElementById('ct2').textContent =
-    `${c.flag} ${c.name} — combined gain in years of median income (${c.currency} ${(c.medianIncomeLocal/1000).toFixed(0)}K)`;
-
-  c2inst = new Chart(makeCanvas('c2'), {
-    type:'bar',
-    data:{
-      labels,
-      datasets:[{
-        label:'Years of median income',
-        data: incVals,
-        backgroundColor: colors.map(col => col+'aa'),
-        borderColor: colors,
-        borderWidth: 1.5,
-        borderRadius: 3,
-      }]
-    },
-    options:{
-      responsive:false, maintainAspectRatio:false,
-      interaction:{mode:'index',intersect:false},
-      plugins:{
-        legend:{display:false},
-        tooltip:{...ttp, callbacks:{
-          title: items => `${c.flag} ${c.name} — ${labels[items[0].dataIndex]}`,
-          label: item => {
-            const v = item.parsed.y;
-            return `  ${yearsIncome(v,1)} years of national median income`;
-          },
-        }},
-      },
-      scales:{
-        x:{ ticks:{color:tc,font:{size:10.5}}, grid:{display:false} },
-        y:{ ticks:{color:tc,font:{size:9.5},callback:v=>v.toLocaleString()}, grid:{color:gc},
-            title:{display:true,text:'Years of median annual income',color:tc,font:{size:9.5}} }
-      }
-    }
-  });
+  const labels = [...TIERS.map(t=>t.label), 'Top 0.01%'], cols = [...TIERS.map(t=>t.color), APEX.color];
+  const vals = [...c.typ, c.apex.typ].map(v => v*k());
+  document.getElementById('ct1').textContent = `${c.flag} ${c.name}: gain of the typical household in each tier (${c.currency})`;
+  c1 = new Chart(canvas('c1'), { type:'bar',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:cols.map(x=>x+'aa'), borderColor:cols, borderWidth:1.5, borderRadius:3 }] },
+    options:{ responsive:false, maintainAspectRatio:false, animation:false, plugins:{ legend:{display:false},
+      tooltip:{...ttp, callbacks:{ label: i => '  ' + fmtL(i.parsed.y, c.sym) + ' per typical household' }} },
+      scales:{ x:{ ticks:{color:tc,font:{size:10}}, grid:{display:false} },
+               y:{ ticks:{color:tc,font:{size:9.5},callback:v=>fmtL(v,c.sym)}, grid:{color:gc} } } } });
+  const tot = c.total.reduce((a,b)=>a+b,0);
+  document.getElementById('ct2').textContent = `${c.flag} ${c.name}: share of households and share of the gain`;
+  c2 = new Chart(canvas('c2'), { type:'bar',
+    data:{ labels:TIERS.map(t=>t.label), datasets:[
+      { label:'Share of households', data:TIERS.map(t=>t.pop), backgroundColor:'#6b728088', borderColor:'#6b7280', borderWidth:1.5, borderRadius:3 },
+      { label:'Share of the gain', data:c.total.map(v=>100*v/tot), backgroundColor:'#e8b84baa', borderColor:'#e8b84b', borderWidth:1.5, borderRadius:3 } ] },
+    options:{ responsive:false, maintainAspectRatio:false, animation:false, interaction:{mode:'index',intersect:false}, plugins:{ legend:{display:false},
+      tooltip:{...ttp, callbacks:{ label: i => `  ${i.dataset.label}: ${i.parsed.y.toFixed(i.parsed.y < 10 ? 2 : 0)}%` }} },
+      scales:{ x:{ ticks:{color:tc,font:{size:10}}, grid:{display:false} },
+               y:{ ticks:{color:tc,font:{size:9.5},callback:v=>v+'%'}, grid:{color:gc} } } } });
 }
 
 function buildFn(c) {
-  const B = 0, T = TIERS.length - 1;
-  const bT = typLocal(c,B,'fiscal') + typLocal(c,B,'monetary');
-  const tT = typLocal(c,T,'fiscal') + typLocal(c,T,'monetary');
-  const ratio = typLocal(c,T,'monetary') / typLocal(c,B,'monetary');
-  document.getElementById('fn').innerHTML = `
-    <strong>Reading this for ${c.flag} ${c.name} (${calib.name}).</strong>
-    A typical household in the bottom 80% received ${fmtL(typLocal(c,B,'fiscal'), c.sym)} in fiscal transfers and
-    ${fmtL(typLocal(c,B,'monetary'), c.sym)} in monetary wealth gains, combined ${fmtL(bT, c.sym)}, about
-    ${yearsIncome(bT, c.medianIncomeLocal)} years of median income. A typical household in the top 0.01%
-    (${Math.round(hh(c,T)).toLocaleString()} households) received ${fmtL(typLocal(c,T,'fiscal'), c.sym)} fiscal and
-    ${fmtL(typLocal(c,T,'monetary'), c.sym)} monetary, combined ${fmtL(tT, c.sym)}, about
-    ${yearsIncome(tT, c.medianIncomeLocal)} years of median income. The monetary gain ratio, top 0.01% to bottom 80%,
-    is about ${Math.round(ratio/10)*10 >= 1000 ? (Math.round(ratio/50)*50).toLocaleString() : Math.round(ratio)}:1.
-    <br><br>
-    <strong>What is computed and what is estimated.</strong> The ordering of gains across tiers follows from the lending formula
-    and is fixed before any price moves. The dollar magnitudes rest on two estimates: the share of the 2020–21 revaluation of household
-    assets attributed to the easing (the author attributes 60–70%, net of the 2022–23 reversal), and its distribution across households,
-    taken as proportional to existing holdings under a recursive Pareto distribution. The 80/20 calibration (α = log 5/log 4) gives the top 1%
-    about 53% of wealth, steeper than the Parliamentary Budget Officer's 25.6% estimate for Canada (2020); the PBO calibration
-    (α ≈ ${CALIBS[1].alpha.toFixed(2)}) is shown as the conservative bound and applied to all five countries for comparison.
-    <br><br>
-    <strong>Method.</strong> Six disjoint tiers covering all households. Monetary tier totals = aggregate × tier wealth share,
-    W(p) = p<sup>1−1/α</sup>. Fiscal tier shares are the author's assumption (bottom 80% 55%, next 16% 22%, next 3.2% 12%, next 0.64% 7%,
-    top 0.16% 4%, split between its sub-tiers in proportion to wealth). Typical household = tier median, from the within-tier
-    median ÷ mean ratio shown above the table. Aggregates: fiscal ${fmtL(c.fiscal, c.sym)}; monetary ${fmtL(c.monetary, c.sym)}
-    (${(c.monetary/c.fiscal).toFixed(1)}× fiscal). Median income ${c.sym}${c.medianIncomeLocal.toLocaleString()} / year. Author's estimates.
-    <br><br>
-    Dougald Lamont · <em>The Rules Are the Game</em> (working paper) · Model and code:
+  const mult = (monetary(c)/c.fiscal).toFixed(1);
+  let s = `<strong>Reading this for ${c.flag} ${c.name}.</strong> Household net worth rose ${fmtL(c.nw, c.sym)} between the end of 2019
+    and the end of 2021. At ${attr}% attribution, ${fmtL(monetary(c), c.sym)} of that is assigned to the rate cuts, ${mult} times the
+    ${fmtL(c.fiscal, c.sym)} the government spent on its pandemic response. ${c.why}`;
+  if (c.typ) s += ` A typical household in the bottom 80% gained about ${fmtL(c.typ[0]*k(), c.sym)}; a typical household in the top 0.01%
+    (${c.apex.hh.toLocaleString()} households) gained about ${fmtL(c.apex.typ*k(), c.sym)}, a ratio of about ${c.ratio} to 1
+    (about ${c.ratioMean} to 1 between the tier means).`;
+  else s += ` No quarterly distributional accounts exist for ${c.name}, and wealth surveys undercount the top, so no figures by tier are shown.`;
+  s += `<br><br><strong>What is measured and what is estimated.</strong> The rise in net worth${c.typ ? ', its division among wealth groups' : ''} and the
+    fiscal totals are measured. The share attributed to the rate cuts (${attr}%) is the author's estimate. `;
+  if (c.typ) s += `The distributional accounts stop at the top fifth (Canada) or the top 0.1% (United States); the division within those groups
+    and the typical (median) household in each tier are the author's calculation, using a Pareto tail for the top two tiers. `;
+  s += `The figures show the revaluation of assets that households held; they are not cash received.
+    <br><br><strong>Sources.</strong> ${c.src}
+    <br><br>Dougald Lamont · <em>The Rules Are the Game</em> (working paper) · Model and code:
     <a href="https://github.com/dflamont-dev/econresearch" style="color:var(--fiscal);">github.com/dflamont-dev/econresearch</a>`;
+  document.getElementById('fn').innerHTML = s;
 }
 
-function buildCorr() {
-  document.getElementById('corrStrip').innerHTML = TIERS.map((t, ti) => `
-    <div class="ci"><div class="ci-tier">${t.label}</div><div class="ci-val" style="color:${t.color}">${CF[ti].toFixed(2)}×</div>
-    <div class="ci-note">typical is ${Math.round(CF[ti]*100)}%<br>of mean</div></div>`).join('');
-}
-
-function setCalib(k) {
-  calib = k; setupModel(k.alpha); buildCorr();
-  document.querySelectorAll('#calib .ctab').forEach(el => {
-    const on = el.dataset.id === k.id;
-    el.classList.toggle('on', on); el.style.color = on ? 'var(--txt)' : ''; el.style.borderColor = on ? 'var(--txt)' : '';
-  });
-  setCountry(active);
-}
-
+function render() { buildKpis(active); buildTable(active); buildCharts(active); buildFn(active); }
 function setCountry(c) {
   active = c;
-  document.querySelectorAll('#ctabs .ctab').forEach(el => {
-    const on = el.dataset.id === c.id;
-    el.classList.toggle('on', on);
-    el.style.borderColor = on ? c.color : '';
-    el.style.color = on ? c.color : '';
-  });
-  buildTable(c); buildCharts(c); buildFn(c);
+  document.querySelectorAll('#ctabs .ctab').forEach(el => { const on = el.dataset.id === c.id;
+    el.classList.toggle('on', on); el.style.borderColor = on ? c.color : ''; el.style.color = on ? c.color : ''; });
+  render();
 }
-
 const tabsEl = document.getElementById('ctabs');
-COUNTRIES.forEach(c => {
-  const btn = document.createElement('button');
-  btn.className = 'ctab';
-  btn.dataset.id = c.id;
-  btn.textContent = `${c.flag} ${c.name}`;
-  btn.addEventListener('click', () => setCountry(c));
-  tabsEl.appendChild(btn);
-});
-
-const calEl = document.getElementById('calib');
-CALIBS.forEach(k => {
-  const btn = document.createElement('button');
-  btn.className = 'ctab'; btn.dataset.id = k.id; btn.textContent = k.name;
-  btn.addEventListener('click', () => setCalib(k));
-  calEl.appendChild(btn);
-});
-setCalib(CALIBS[0]);
-window.addEventListener('resize', () => { buildCharts(active); });
+COUNTRIES.forEach(c => { const b = document.createElement('button'); b.className = 'ctab'; b.dataset.id = c.id;
+  b.textContent = `${c.flag} ${c.name}`; b.addEventListener('click', () => setCountry(c)); tabsEl.appendChild(b); });
+document.getElementById('attr').addEventListener('input', e => { attr = +e.target.value;
+  document.getElementById('attrVal').textContent = attr + '%'; render(); });
+setCountry(COUNTRIES[0]);
+window.addEventListener('resize', () => buildCharts(active));
 </script>
 </body>
 </html>

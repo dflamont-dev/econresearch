@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fiscal vs Monetary Stimulus 2020–2024</title>
+<title>Fiscal vs Monetary Stimulus 2020–2021</title>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -49,341 +49,103 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 canvas{display:block;}
 
 .fn{font-size:11px;color:var(--mut);margin-top:28px;line-height:1.75;border-top:1px solid var(--brd);padding-top:16px;}
+.ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--s1);border:1px solid var(--brd);border-radius:6px;padding:12px 16px;margin-bottom:24px;}
+.ctl label{font-size:12px;color:var(--mut);}
+.ctl input[type=range]{flex:1 1 220px;max-width:360px;accent-color:#e8b84b;}
+.ctl .val{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--monetary);min-width:56px;}
+.ctl .hint{font-size:11px;color:var(--mut);}
+.fn strong{color:var(--txt);}
 </style>
 </head>
 <body>
 
-<h1>Fiscal vs Monetary Stimulus — <em>Annual estimates, March 2020 to March 2024</em></h1>
+<h1>Fiscal vs Monetary Stimulus — <em>Five countries, end of 2019 to end of 2021</em></h1>
 <p class="sub">
-  All figures in <strong>USD billions</strong> at approximate average annual exchange rates.
-  <strong>Fiscal stimulus</strong> = direct government pandemic expenditure (household payments, wage subsidies, business loans, tax provisions).
-  <strong>Monetary stimulus wealth effect</strong> = estimated household wealth gains attributable to central bank rate cuts and QE (asset price revaluation channel), net of partial 2022–23 reversals.
-  Monetary figures dwarf fiscal in every year except 2020, when fiscal transfers were largest and asset markets had not yet fully recovered.
+  All figures in <strong>local currency, billions</strong>. <strong>Fiscal</strong> is each government's pandemic spending.
+  <strong>Monetary</strong> is the part of the rise in household net worth attributed to the rate cuts of March 2020.
+  The rise in net worth and the fiscal totals are measured; the attributed share is the author's estimate, set by the slider.
 </p>
 
-<div class="legend">
-  <div class="leg"><span class="lsq" style="background:var(--fiscal)"></span>Fiscal stimulus (USD B)</div>
-  <div class="leg"><span class="lsq" style="background:var(--monetary)"></span>Monetary stimulus wealth effect (USD B)</div>
+<div class="ctl">
+  <label for="attr">Share of the net-worth gain attributed to the rate cuts</label>
+  <input type="range" id="attr" min="50" max="70" step="5" value="60">
+  <span class="val" id="attrVal">60%</span>
+  <span class="hint">Author's estimate: 60%, with 50% and 70% as bounds.</span>
 </div>
 
 <div class="tbl-wrap">
-<table id="mainTable">
-  <thead>
-    <tr>
-      <th style="width:110px">Country</th>
-      <th style="width:100px">Year</th>
-      <th>Fiscal (USD B)</th>
-      <th>Monetary (USD B)</th>
-      <th>Total (USD B)</th>
-      <th>Monetary ÷ Fiscal</th>
-    </tr>
-  </thead>
+<table>
+  <thead><tr>
+    <th>Country</th><th>Currency</th><th>Rise in household net worth</th><th>Monetary (attributed)</th><th>Fiscal</th><th>Monetary ÷ Fiscal</th>
+  </tr></thead>
   <tbody id="tBody"></tbody>
 </table>
 </div>
 
-<div class="chart-title">Annual fiscal vs monetary stimulus by country — USD billions (log scale)</div>
-<div class="chart-note">Log scale used because monetary wealth effects are 3–15× larger than fiscal in most years. Hover for exact values.</div>
-<div class="chart-wrap"><canvas id="chart"></canvas></div>
+<div class="chart-title">Monetary gain as a multiple of fiscal spending</div>
+<div class="chart-note">Fiscal spending in each country is 1. The multiple is larger where housing made up more of the gain.</div>
+<div class="chart-wrap" style="height:340px"><canvas id="chart"></canvas></div>
 
 <div class="fn">
-  <strong>Sources & methodology.</strong>
-  Fiscal totals: Canada C$346B (Bank of Canada 2024, "Review of Exceptional Policy Actions During the Pandemic," Box 1); US $5.3T (CARES Act, ARP, and associated legislation); UK £400B (HM Treasury COVID-19 accounts); Australia A$280B (Australian Government COVID-19 response); New Zealand NZ$90B (NZ Treasury COVID-19 accounts). Annual breakdown estimated from published programme timelines; 2020 is heavily front-loaded in all countries.
-  Monetary wealth effect totals: derived from national accounts (Fed DFA, Stats Canada DNBS, ABS Household Financial Accounts, ONS/Resolution Foundation, Stats NZ), attributing approximately 65–70% of total household wealth gains to monetary policy (asset price revaluation channel), following Batty, Deeken & Volz (2021). 2022 figures reflect partial reversal from rate hikes; 2023 shows modest recovery. Net four-year totals may differ from the main table due to rounding and the treatment of 2022 reversals.
-  Exchange rates: CAD/USD 0.785, GBP/USD 1.30, AUD/USD 0.755, NZD/USD 0.700 (approximate 2021 averages used throughout for consistency).
+  <strong>Why the multiples differ.</strong> Housing made up 76% of the gain in Australia, 65% in New Zealand and about two-thirds in Canada.
+  In the United States 40% of the gain was corporate shares. In the United Kingdom pensions and insurance, about 40% of household assets,
+  changed little in value.
+  <br><br><strong>After 2021.</strong> When rates rose, part of the gain reversed where mortgages reprice within a few years. In Canada household
+  net worth fell C$297 billion between the end of 2021 and the end of 2023, with real estate down C$458 billion. The figures above stop at the end of 2021.
+  <br><br><strong>Sources.</strong>
+  Canada: Statistics Canada, Distributions of Household Economic Accounts; federal pandemic response of C$346 billion.
+  United States: Federal Reserve, Distributional Financial Accounts; Congressional Budget Office cost estimates for the pandemic laws of 2020 and 2021 (US$5,116 billion).
+  United Kingdom: Office for National Statistics, national balance sheet reference tables (2025), Table 11; Office for Budget Responsibility, Economic and Fiscal Outlook, March 2021, Box 3.1.
+  Australia: Australian Bureau of Statistics, cat. 5232.0, December 2021, Table 35; Budget 2021–22.
+  New Zealand: Stats NZ, national accounts (experimental household balance sheet), December 2021; Treasury, COVID-19 Response and Recovery Fund.
   <br><br>Dougald Lamont · <em>The Rules Are the Game</em> (working paper) · Model and code: <a href="https://github.com/dflamont-dev/econresearch" style="color:var(--fiscal);">github.com/dflamont-dev/econresearch</a>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
+// Rise in household net worth and fiscal response, local currency, billions.
 const DATA = [
-  {
-    country:'🇨🇦 Canada', short:'Canada', color:'#e05c4b',
-    years:[
-      { yr:'2020', fiscal:185, monetary:430 },
-      { yr:'2021', fiscal:65,  monetary:1080 },
-      { yr:'2022', fiscal:15,  monetary:-300 },
-      { yr:'2023', fiscal:7,   monetary:520  },
-    ]
-  },
-  {
-    country:'🇺🇸 United States', short:'US', color:'#5b9bd5',
-    years:[
-      { yr:'2020', fiscal:2800, monetary:4200 },
-      { yr:'2021', fiscal:2000, monetary:12600 },
-      { yr:'2022', fiscal:400,  monetary:-3200 },
-      { yr:'2023', fiscal:100,  monetary:4800  },
-    ]
-  },
-  {
-    country:'🇬🇧 United Kingdom', short:'UK', color:'#c07acc',
-    years:[
-      { yr:'2020', fiscal:270, monetary:290 },
-      { yr:'2021', fiscal:190, monetary:710 },
-      { yr:'2022', fiscal:45,  monetary:-180 },
-      { yr:'2023', fiscal:15,  monetary:350  },
-    ]
-  },
-  {
-    country:'🇦🇺 Australia', short:'Australia', color:'#4bbf8e',
-    years:[
-      { yr:'2020', fiscal:110, monetary:360 },
-      { yr:'2021', fiscal:75,  monetary:920 },
-      { yr:'2022', fiscal:20,  monetary:-160 },
-      { yr:'2023', fiscal:6,   monetary:340  },
-    ]
-  },
-  {
-    country:'🇳🇿 New Zealand', short:'NZ', color:'#e8b84b',
-    years:[
-      { yr:'2020', fiscal:33, monetary:48  },
-      { yr:'2021', fiscal:22, monetary:118 },
-      { yr:'2022', fiscal:6,  monetary:-55 },
-      { yr:'2023', fiscal:2,  monetary:56  },
-    ]
-  },
+  { name:'🇨🇦 Canada',         short:'Canada',         cur:'CAD', sym:'C$',  color:'#e05c4b', nw:4273,  fiscal:346  },
+  { name:'🇦🇺 Australia',      short:'Australia',      cur:'AUD', sym:'A$',  color:'#4bbf8e', nw:3429,  fiscal:291  },
+  { name:'🇳🇿 New Zealand',    short:'New Zealand',    cur:'NZD', sym:'NZ$', color:'#e8b84b', nw:617,   fiscal:70.4 },
+  { name:'🇺🇸 United States',  short:'United States',  cur:'USD', sym:'US$', color:'#5b9bd5', nw:34162, fiscal:5116 },
+  { name:'🇬🇧 United Kingdom', short:'United Kingdom', cur:'GBP', sym:'£',   color:'#c07acc', nw:1177,  fiscal:344  },
 ];
+let attr = 60, chart = null;
+const b = (v, sym) => sym + Math.round(v).toLocaleString() + 'B';
+const mult = c => c.nw * attr / 100 / c.fiscal;
 
-// ── Table ─────────────────────────────────────────────────────────────────────
-const tbody = document.getElementById('tBody');
-
-DATA.forEach(c => {
-  // Country header row
-  const hdrRow = document.createElement('tr');
-  hdrRow.className = 'country-hdr';
-  hdrRow.innerHTML = `
-    <td colspan="6" style="color:${c.color};padding-left:14px;">${c.country}</td>`;
-  tbody.appendChild(hdrRow);
-
-  let totF=0, totM=0;
-  c.years.forEach(y => {
-    totF += y.fiscal;
-    totM += y.monetary;
-    const ratio = y.monetary < 0 ? '(reversal)' : (y.monetary/y.fiscal).toFixed(1)+'×';
-    const mClass = y.monetary < 0 ? 'ratio' : 'monetary';
-    const row = document.createElement('tr');
-    row.innerHTML = `
-      <td></td>
-      <td>${y.yr}</td>
-      <td class="fiscal">$${y.fiscal.toLocaleString()}B</td>
-      <td class="${mClass}">${y.monetary<0?'−':''}$${Math.abs(y.monetary).toLocaleString()}B${y.monetary<0?' <span style="font-size:10px;color:var(--mut)">(correction)</span>':''}</td>
-      <td>$${(y.fiscal+y.monetary).toLocaleString()}B</td>
-      <td class="ratio">${ratio}</td>`;
-    tbody.appendChild(row);
-  });
-
-  // Total row for country
-  const totalRow = document.createElement('tr');
-  totalRow.className = 'total-row';
-  const totRatio = totM < 0 ? '—' : (totM/totF).toFixed(1)+'×';
-  totalRow.innerHTML = `
-    <td></td>
-    <td style="color:var(--txt);font-weight:600;">4-yr total</td>
-    <td class="fiscal" style="font-weight:600;">$${totF.toLocaleString()}B</td>
-    <td class="monetary" style="font-weight:600;">${totM<0?'−':''}$${Math.abs(totM).toLocaleString()}B</td>
-    <td style="font-weight:600;">$${(totF+totM).toLocaleString()}B</td>
-    <td class="ratio">${totRatio}</td>`;
-  tbody.appendChild(totalRow);
-
-  // Spacer
-  const spacer = document.createElement('tr');
-  spacer.innerHTML = `<td colspan="6" style="height:8px;border:none;"></td>`;
-  tbody.appendChild(spacer);
-});
-
-// ── Chart ──────────────────────────────────────────────────────────────────────
-const years = ['2020','2021','2022','2023'];
-const labels = [];
-years.forEach(y => DATA.forEach(c => labels.push(c.short+' '+y)));
-
-// Build datasets: one for fiscal, one for monetary per country
-const fiscalDatasets = DATA.map(c => ({
-  label: c.short+' Fiscal',
-  data: (() => {
-    const arr = Array(DATA.length * 4).fill(null);
-    c.years.forEach((y,yi) => {
-      const idx = DATA.indexOf(c)*4 + yi;
-      arr[idx] = y.fiscal;
-    });
-    return arr;
-  })(),
-  backgroundColor: c.color + '55',
-  borderColor: c.color,
-  borderWidth: 1.5,
-  borderRadius: 3,
-  stack: c.short,
-}));
-
-const monetaryDatasets = DATA.map(c => ({
-  label: c.short+' Monetary',
-  data: (() => {
-    const arr = Array(DATA.length * 4).fill(null);
-    c.years.forEach((y,yi) => {
-      const idx = DATA.indexOf(c)*4 + yi;
-      arr[idx] = Math.max(1, y.monetary); // clamp negatives to 1 for log
-    });
-    return arr;
-  })(),
-  backgroundColor: c.color + 'cc',
-  borderColor: c.color,
-  borderWidth: 1.5,
-  borderRadius: 3,
-  stack: c.short+'M',
-}));
-
-// Simpler grouped bar chart: x = years, groups = countries, two bars per country (fiscal + monetary)
-// Rebuild as: label = country-year pairs, dataset per metric type
-
-// Alternative cleaner approach: one chart per country group
-// Let's go: x-axis = countries × years (5 groups of 4)
-// dataset 1: fiscal (blue), dataset 2: monetary (amber)
-
-const xLabels = [];
-DATA.forEach(c => {
-  years.forEach(y => xLabels.push(c.short+'\n'+y));
-});
-
-const fiscalVals = [];
-const monetaryVals = [];
-DATA.forEach(c => {
-  c.years.forEach(y => {
-    fiscalVals.push(y.fiscal);
-    monetaryVals.push(Math.max(0.5, y.monetary));
-  });
-});
-
-const gc = 'rgba(255,255,255,0.04)', tc = '#6b7280';
-const ttp = {
-  backgroundColor:'rgba(12,15,22,.97)',
-  borderColor:'rgba(255,255,255,.09)',borderWidth:1,
-  titleColor:'#dfe3ec',bodyColor:'#9aa1b5',padding:10
-};
-
-// Draw country group separators as plugin
-const separatorPlugin = {
-  id:'separators',
-  afterDraw(chart) {
-    const {ctx, chartArea, scales:{x}} = chart;
-    if(!chartArea) return;
-    // Draw vertical lines between country groups (every 4 bars)
-    [4,8,12,16].forEach(idx => {
-      // Between idx-1 and idx
-      const x0 = x.getPixelForValue(idx-1);
-      const x1 = x.getPixelForValue(idx);
-      const xMid = (x0+x1)/2;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([3,4]);
-      ctx.beginPath();
-      ctx.moveTo(xMid, chartArea.top);
-      ctx.lineTo(xMid, chartArea.bottom);
-      ctx.stroke();
-      ctx.restore();
-    });
-    // Country name labels above chart
-    const countryMids = [1.5, 5.5, 9.5, 13.5, 17.5];
-    DATA.forEach((c,i) => {
-      const xPx = x.getPixelForValue(countryMids[i]);
-      ctx.save();
-      ctx.font = '600 11px Source Sans 3, sans-serif';
-      ctx.fillStyle = c.color;
-      ctx.textAlign = 'center';
-      ctx.fillText(c.short, xPx, chartArea.top - 8);
-      ctx.restore();
-    });
-  }
-};
-
-const ctx = document.getElementById('chart');
-ctx.width  = ctx.parentElement.clientWidth * (window.devicePixelRatio||1);
-ctx.height = 420 * (window.devicePixelRatio||1);
-ctx.style.width  = '100%';
-ctx.style.height = '420px';
-const chartCtx = ctx.getContext('2d');
-chartCtx.scale(window.devicePixelRatio||1, window.devicePixelRatio||1);
-
-new Chart(chartCtx, {
-  type: 'bar',
-  plugins: [separatorPlugin],
-  data: {
-    labels: xLabels,
-    datasets: [
-      {
-        label: 'Fiscal stimulus',
-        data: fiscalVals,
-        backgroundColor: '#5b9bd5' + '88',
-        borderColor: '#5b9bd5',
-        borderWidth: 1.5,
-        borderRadius: 3,
-        order: 2,
-      },
-      {
-        label: 'Monetary stimulus wealth effect',
-        data: monetaryVals,
-        backgroundColor: '#e8b84b' + 'aa',
-        borderColor: '#e8b84b',
-        borderWidth: 1.5,
-        borderRadius: 3,
-        order: 1,
-      }
-    ]
-  },
-  options: {
-    responsive: false,
-    maintainAspectRatio: false,
-    layout: { padding: { top: 24 } },
-    interaction: { mode: 'index', intersect: false },
-    plugins: {
-      legend: {
-        display: true,
-        position: 'bottom',
-        labels: { color: tc, font:{ size:11 }, boxWidth:14, padding:18 }
-      },
-      tooltip: {
-        ...ttp,
-        callbacks: {
-          title: items => {
-            const idx = items[0].dataIndex;
-            const c = DATA[Math.floor(idx/4)];
-            const yr = years[idx%4];
-            return `${c.country} — ${yr}`;
-          },
-          label: c => {
-            const suffix = c.datasetIndex===1 && c.parsed.y <= 0.5 ? ' (reversal — shown at floor)' : 'B';
-            return `  ${c.dataset.label}: $${c.parsed.y.toFixed(0)}${suffix}`;
-          }
-        }
-      }
-    },
-    scales: {
-      x: {
-        ticks: {
-          color: tc, font:{ size: 9.5 },
-          maxRotation: 0,
-          callback: (v, i) => {
-            // show year only
-            return years[i % 4];
-          }
-        },
-        grid: { color: gc },
-      },
-      y: {
-        type: 'logarithmic',
-        min: 1,
-        ticks: {
-          color: tc, font:{ size:10 },
-          callback: v => {
-            if([1,10,100,1000,10000].includes(v)) return '$'+v+'B';
-            return null;
-          }
-        },
-        grid: { color: gc },
-        title: { display: true, text: 'USD billions (log scale)', color: tc, font:{ size:10 } }
-      }
-    }
-  }
-});
+function table() {
+  document.getElementById('tBody').innerHTML = DATA.map(c => `<tr>
+    <td style="color:${c.color}">${c.name}</td><td>${c.cur}</td>
+    <td>${b(c.nw, c.sym)}</td>
+    <td class="monetary">${b(c.nw*attr/100, c.sym)}</td>
+    <td class="fiscal">${b(c.fiscal, c.sym)}</td>
+    <td style="font-weight:600">${mult(c).toFixed(1)}×</td></tr>`).join('');
+}
+function draw() {
+  const cv = document.getElementById('chart'), dpr = window.devicePixelRatio || 1, pw = cv.parentElement.clientWidth;
+  if (chart) chart.destroy();
+  cv.width = pw*dpr; cv.height = 340*dpr; cv.style.width = pw+'px'; cv.style.height = '340px';
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const tc = '#6b7280', gc = 'rgba(255,255,255,0.04)';
+  chart = new Chart(ctx, { type:'bar',
+    data:{ labels:DATA.map(c=>c.short), datasets:[
+      { label:'Fiscal (= 1)', data:DATA.map(()=>1), backgroundColor:'#5b9bd588', borderColor:'#5b9bd5', borderWidth:1.5, borderRadius:3 },
+      { label:'Monetary, as a multiple of fiscal', data:DATA.map(mult), backgroundColor:'#e8b84baa', borderColor:'#e8b84b', borderWidth:1.5, borderRadius:3 } ] },
+    options:{ responsive:false, maintainAspectRatio:false, animation:false, interaction:{mode:'index',intersect:false},
+      plugins:{ legend:{ display:true, position:'bottom', labels:{ color:tc, font:{size:11}, boxWidth:14, padding:18 } },
+        tooltip:{ backgroundColor:'rgba(12,15,22,.97)', borderColor:'rgba(255,255,255,.09)', borderWidth:1, titleColor:'#dfe3ec', bodyColor:'#9aa1b5', padding:10,
+          callbacks:{ label: i => { const c = DATA[i.dataIndex];
+            return i.datasetIndex === 0 ? '  Fiscal: ' + b(c.fiscal, c.sym) : '  Monetary: ' + b(c.nw*attr/100, c.sym) + ' (' + i.parsed.y.toFixed(1) + '×)'; } } } },
+      scales:{ x:{ ticks:{color:tc,font:{size:11}}, grid:{display:false} },
+               y:{ min:0, max:10, ticks:{color:tc,font:{size:10},callback:v=>v+'×'}, grid:{color:gc},
+                   title:{display:true,text:'Multiple of fiscal spending',color:tc,font:{size:10}} } } } });
+}
+document.getElementById('attr').addEventListener('input', e => { attr = +e.target.value;
+  document.getElementById('attrVal').textContent = attr + '%'; table(); draw(); });
+table(); draw();
+window.addEventListener('resize', draw);
 </script>
 </body>
 </html>

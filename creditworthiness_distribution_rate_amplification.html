@@ -33,7 +33,7 @@ h1{font-size:20px;font-weight:600;margin:0 0 4px;}
 </head>
 <body>
 <h1>Rate amplification by creditworthiness tier</h1>
-<h2 class="sr-only">Interactive model showing how interest rate changes affect maximum borrowing capacity differently across five creditworthiness tiers, amplifying existing wealth inequality.</h2>
+<h2 class="sr-only">Interactive model showing how interest rate changes affect maximum borrowing capacity differently across five creditworthiness tiers.</h2>
 
 <style>
 .sec-label{font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.05em;text-transform:uppercase;margin:20px 0 8px;}
@@ -83,11 +83,9 @@ h1{font-size:20px;font-weight:600;margin:0 0 4px;}
 <div class="sec-label">Amplification gap — gain in borrowing capacity moving from 5% base rate to current rate</div>
 <div class="amp-grid" id="ampGrid"></div>
 
-<div class="sec-label">Wealth distribution (80/20 power law) & population share per tier</div>
-<div style="position:relative;height:160px;"><canvas id="wealthChart" role="img" aria-label="Stacked bar chart showing skewed wealth distribution across creditworthiness tiers following an 80/20 power law.">Wealth share vs population share by tier.</canvas></div>
 
 <div class="footnote">
-  <strong>Model assumptions:</strong> Fixed monthly payment $2,000 over 30 years. Credit spreads above base rate by tier: Elite +1.25%, Prime +2.5%, Standard +4.5%, Subprime +7.5%, Marginal +12.0%. Spread structure is illustrative of the Canadian/US mortgage and consumer credit market. Tiers are ordered by wealth, on the assumption that creditworthiness rises with wealth. Wealth shares follow the self-similar 80/20 distribution, W(p) = p<sup>1−1/α</sup> with α = log 5/log 4: top 5% ≈ 66%, next 15% ≈ 14%, next 30% ≈ 11%, next 25% ≈ 5%, bottom 25% ≈ 4% (illustrative calibration; credit-score bands are indicative). Amplification gap = difference in max loan vs benchmark of 5.0% base rate.
+  <strong>Model assumptions:</strong> Fixed monthly payment $2,000 over 30 years. Credit spreads above base rate by tier: Elite +1.25%, Prime +2.5%, Standard +4.5%, Subprime +7.5%, Marginal +12.0%. Spread structure is illustrative of the Canadian/US mortgage and consumer credit market. Tiers are ordered by wealth, on the assumption that creditworthiness rises with wealth. Credit-score bands are indicative. Amplification gap = difference in max loan vs benchmark of 5.0% base rate.
 </div>
 <p class="byline">Dougald Lamont · <em>The Rules Are the Game</em> (working paper) · Model and code: <a href="https://github.com/dflamont-dev/econresearch">github.com/dflamont-dev/econresearch</a></p>
 </div>
@@ -100,11 +98,11 @@ const N = YEARS * 12;
 const BENCH_RATE = 5.0;
 
 const tiers = [
-  { name:"Elite",    sub:"Top 5% — credit 780+",  spread:1.25, color:"#185FA5", pop:5,  wealthPct:66 },
-  { name:"Prime",    sub:"5–20% — credit 740–779", spread:2.5,  color:"#1D9E75", pop:15, wealthPct:14 },
-  { name:"Standard", sub:"20–50% — credit 680–739",spread:4.5,  color:"#BA7517", pop:30, wealthPct:10.8 },
-  { name:"Subprime", sub:"50–75% — credit 600–679",spread:7.5,  color:"#D85A30", pop:25, wealthPct:5.3 },
-  { name:"Marginal", sub:"Bottom 25% — credit <600",spread:12.0,color:"#A32D2D", pop:25, wealthPct:3.9 },
+  { name:"Elite",    sub:"Top 5% — credit 780+",  spread:1.25, color:"#185FA5", pop:5 },
+  { name:"Prime",    sub:"5–20% — credit 740–779", spread:2.5,  color:"#1D9E75", pop:15 },
+  { name:"Standard", sub:"20–50% — credit 680–739",spread:4.5,  color:"#BA7517", pop:30 },
+  { name:"Subprime", sub:"50–75% — credit 600–679",spread:7.5,  color:"#D85A30", pop:25 },
+  { name:"Marginal", sub:"Bottom 25% — credit <600",spread:12.0,color:"#A32D2D", pop:25 },
 ];
 
 function maxLoan(baseRate, tier) {
@@ -132,7 +130,7 @@ function buildLegend(){
     </div>`).join('');
 }
 
-let fanChart, barChart, wealthChart;
+let fanChart, barChart;
 
 function buildFanChart(){
   const ctx = document.getElementById('fanChart').getContext('2d');
@@ -193,34 +191,6 @@ function buildBarChart(){
   });
 }
 
-function buildWealthChart(){
-  const ctx = document.getElementById('wealthChart').getContext('2d');
-  wealthChart = new Chart(ctx,{
-    type:'bar',
-    data:{
-      labels:['Population share','Wealth share'],
-      datasets: tiers.map(t=>({
-        label:t.name,
-        data:[t.pop, t.wealthPct],
-        backgroundColor:t.color,
-        stack:'s',borderRadius:0,
-      }))
-    },
-    options:{
-      indexAxis:'y',
-      responsive:true, maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{
-        backgroundColor:isDark?'rgba(28,28,28,.96)':'rgba(255,255,255,.97)',
-        borderColor:isDark?'rgba(255,255,255,.12)':'rgba(0,0,0,.1)',borderWidth:1,
-        titleColor:isDark?'#eee':'#333',bodyColor:isDark?'#bbb':'#555',padding:8,
-      }},
-      scales:{
-        x:{stacked:true,ticks:{color:textCol,font:{size:10},callback:v=>v+'%'},grid:{color:gridCol},max:100},
-        y:{stacked:true,ticks:{color:textCol,font:{size:12}},grid:{display:false}}
-      }
-    }
-  });
-}
 
 function updateMetrics(baseRate){
   const eliteLoan = maxLoan(baseRate, tiers[0]);
@@ -288,7 +258,6 @@ function onSlider(){
 buildLegend();
 buildFanChart();
 buildBarChart();
-buildWealthChart();
 onSlider();
 document.getElementById('rateSlider').addEventListener('input', onSlider);
 </script>
